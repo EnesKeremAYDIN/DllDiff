@@ -1,5 +1,7 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 mod app;
+#[cfg(test)]
+mod app_tests;
 mod ui;
 
 fn main() -> eframe::Result<()> {
@@ -37,6 +39,6 @@ fn main() -> eframe::Result<()> {
     eframe::run_native(
         "DllDiff",
         options,
-        Box::new(|cc| Ok(Box::new(app::App::new(cc)))),
+        Box::new(|cc| Ok(Box::new(app::App::new(&cc.egui_ctx)))),
     )
 }

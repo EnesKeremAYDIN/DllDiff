@@ -69,11 +69,25 @@ pub struct App {
     capture_started: bool,
 }
 impl App {
-    pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
+    pub fn new(ctx: &Context) -> Self {
+        let app = Self::with_state(ctx, storage::load());
+        #[cfg(feature = "screenshots")]
+        let mut app = app;
+        #[cfg(feature = "screenshots")]
+        if let (Ok(a), Ok(b)) = (
+            std::env::var("DLLDIFF_CAPTURE_OLD"),
+            std::env::var("DLLDIFF_CAPTURE_NEW"),
+        ) {
+            app.page = Page::Compare;
+            app.choose(0, PathBuf::from(a), ctx);
+            app.choose(1, PathBuf::from(b), ctx);
+        }
+        app
+    }
+    pub(crate) fn with_state(ctx: &Context, state: State) -> Self {
         let (tx, rx) = mpsc::channel();
-        let state = storage::load();
-        Palette::for_theme(state.theme).apply(&cc.egui_ctx, state.theme);
-        let app = Self {
+        Palette::for_theme(state.theme).apply(ctx, state.theme);
+        Self {
             page: Page::Dashboard,
             slots: Default::default(),
             state,
@@ -102,19 +116,7 @@ impl App {
             capture_frames: 0,
             #[cfg(feature = "screenshots")]
             capture_started: false,
-        };
-        #[cfg(feature = "screenshots")]
-        let mut app = app;
-        #[cfg(feature = "screenshots")]
-        if let (Ok(a), Ok(b)) = (
-            std::env::var("DLLDIFF_CAPTURE_OLD"),
-            std::env::var("DLLDIFF_CAPTURE_NEW"),
-        ) {
-            app.page = Page::Compare;
-            app.choose(0, PathBuf::from(a), &cc.egui_ctx);
-            app.choose(1, PathBuf::from(b), &cc.egui_ctx);
         }
-        app
     }
     fn stop_compare(&mut self) {
         if let Some(c) = self.cancel.take() {

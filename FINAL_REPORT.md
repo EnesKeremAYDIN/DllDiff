@@ -33,14 +33,14 @@ Executed on Windows 10 Pro 22H2, x64, using Rust 1.100.1 and MSVC.
 |---|---|
 | `cargo fmt --all -- --check` | Passed |
 | `cargo clippy --locked --all-targets --all-features -- -D warnings` | Passed |
-| `cargo test --locked --all-features` | 21 passed, 0 failed |
+| `cargo test --locked --all-features` | 22 passed, 0 failed |
 | `cargo build --locked --release --target x86_64-pc-windows-msvc` | Passed |
 | `scripts/smoke-release.ps1` | Passed, responsive DllDiff window |
 | Synthetic fixture comparison and JSON deserialization | Passed |
 | Embedded icon and x64 PE resource inspection | Passed |
 | Release ZIP contents and executable SHA-256 | Verified |
 
-Tests cover x86, x64 and ARM64 fixtures, malformed and truncated files, invalid RVAs, missing directories, size limits, cancellation, aliases, forwarders, ordinals, imports, JSON round trips and background JSON export. A Windows system DLL was inspected as data. A deterministic mutation test exercised 800 malformed inputs.
+Tests cover x86, x64 and ARM64 fixtures, malformed and truncated files, invalid RVAs, missing directories, size limits, cancellation, aliases, forwarders, ordinals, imports, JSON round trips and background JSON export. A Windows system DLL was inspected as data. A deterministic mutation test exercised 800 malformed inputs. Headless UI tests checked all workspace views in both themes at 760x520 and 1180x780 logical pixels.
 
 The running UI was inspected and actual screenshots were captured from the application. The screenshot feature exercised the same file-loading and comparison paths using the included fixtures. Release startup was verified separately. Interactive native file dialogs and drag-and-drop were not fully exercised manually after Computer Use was stopped. The background export path and JSON contents were tested automatically.
 
