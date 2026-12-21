@@ -8,4 +8,5 @@
 - Normal and delay import analysis with dependency changes.
 - Structural risk findings, searchable results and JSON reports.
 - Local analysis history, dark and light themes, and native file selection.
+- Responsive desktop layouts, aligned controls, full-width result tables and adaptive detail panels.
 - Synthetic fixtures, automated tests and a reproducible release script.

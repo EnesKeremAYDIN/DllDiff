@@ -20,7 +20,7 @@ DllDiff inspects Portable Executable (PE) files and highlights changes to export
 
 ## Run the release
 
-Extract the Windows x64 ZIP from `release/` and start `DllDiff.exe`. The executable can also be run directly from that folder. Windows 10 and 11 x64 are the target platforms. A working OpenGL 2.0+ graphics driver is required.
+Download `DllDiff-v1.0.0-win-x64.zip` from [Releases](https://github.com/EnesKeremAYDIN/DllDiff/releases/latest), extract it and start `DllDiff.exe`. The release includes a SHA-256 checksum for the executable. Windows 10 and 11 x64 are the target platforms. A working OpenGL 2.0+ graphics driver is required.
 
 ## Use
 
