@@ -1,0 +1,42 @@
+#![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
+mod app;
+mod ui;
+
+fn main() -> eframe::Result<()> {
+    let log_file = std::env::var_os("LOCALAPPDATA").and_then(|p| {
+        let dir = std::path::PathBuf::from(p).join("DllDiff");
+        std::fs::create_dir_all(&dir).ok()?;
+        std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(dir.join("dlldiff.log"))
+            .ok()
+    });
+    if let Some(file) = log_file {
+        let _ = tracing_subscriber::fmt()
+            .with_target(false)
+            .with_ansi(false)
+            .with_writer(file)
+            .try_init();
+    } else {
+        let _ = tracing_subscriber::fmt().with_target(false).try_init();
+    }
+    tracing::info!("Starting DllDiff {}", env!("CARGO_PKG_VERSION"));
+    let options = eframe::NativeOptions {
+        viewport: egui::ViewportBuilder::default()
+            .with_inner_size([1180., 780.])
+            .with_min_inner_size([760., 520.])
+            .with_title("DllDiff")
+            .with_icon(egui::IconData {
+                rgba: include_bytes!("../assets/icon.rgba").to_vec(),
+                width: 64,
+                height: 64,
+            }),
+        ..Default::default()
+    };
+    eframe::run_native(
+        "DllDiff",
+        options,
+        Box::new(|cc| Ok(Box::new(app::App::new(cc)))),
+    )
+}
