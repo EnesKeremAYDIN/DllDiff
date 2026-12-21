@@ -67,16 +67,28 @@ impl Palette {
         v.widgets.noninteractive.bg_fill = self.panel;
         v.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, self.line);
         v.widgets.inactive.bg_fill = self.raised;
+        v.widgets.inactive.weak_bg_fill = self.raised;
         v.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, self.line);
         v.widgets.hovered.bg_fill = self.accent_bg;
+        v.widgets.hovered.weak_bg_fill = self.accent_bg;
         v.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, self.accent);
         v.widgets.active.bg_fill = self.accent_bg;
+        v.widgets.active.weak_bg_fill = self.accent_bg;
         v.widgets.active.bg_stroke = Stroke::new(1.0_f32, self.accent);
         v.widgets.inactive.corner_radius = CornerRadius::same(7);
         let mut style = Style {
             visuals: v,
             ..Default::default()
         };
+        style
+            .text_styles
+            .insert(egui::TextStyle::Small, egui::FontId::proportional(12.0));
+        style
+            .text_styles
+            .insert(egui::TextStyle::Body, egui::FontId::proportional(14.0));
+        style
+            .text_styles
+            .insert(egui::TextStyle::Button, egui::FontId::proportional(14.0));
         style.spacing.item_spacing = egui::vec2(10.0, 9.0);
         style.spacing.button_padding = egui::vec2(12.0, 8.0);
         ctx.set_style(style);

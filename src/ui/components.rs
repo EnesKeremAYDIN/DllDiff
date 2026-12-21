@@ -1,4 +1,4 @@
-use super::theme::Palette;
+use super::{layout as l, theme::Palette};
 use egui::{Color32, CornerRadius, Pos2, Rect, RichText, Sense, Stroke, StrokeKind, Ui, Vec2};
 
 pub fn heading(ui: &mut Ui, p: Palette, eyebrow: &str, title: &str, subtitle: &str) {
@@ -17,7 +17,7 @@ pub fn card<R>(ui: &mut Ui, p: Palette, f: impl FnOnce(&mut Ui) -> R) -> R {
         .fill(p.panel)
         .stroke(Stroke::new(1.0_f32, p.line))
         .corner_radius(CornerRadius::same(12))
-        .inner_margin(egui::Margin::same(16))
+        .inner_margin(egui::Margin::same(l::CARD_PADDING))
         .show(ui, f)
         .inner
 }
@@ -27,19 +27,27 @@ pub fn pill(ui: &mut Ui, text: &str, color: Color32) {
         .corner_radius(CornerRadius::same(6))
         .inner_margin(egui::Margin::symmetric(8, 4))
         .show(ui, |ui| {
-            ui.label(RichText::new(text).size(11.0).strong().color(color));
+            ui.label(RichText::new(text).size(12.0).strong().color(color));
         });
 }
 pub fn primary(ui: &mut Ui, p: Palette, label: &str, enabled: bool) -> bool {
+    primary_sized(ui, p, label, enabled, Vec2::new(0., l::BUTTON_HEIGHT))
+}
+pub fn primary_sized(ui: &mut Ui, p: Palette, label: &str, enabled: bool, size: Vec2) -> bool {
     ui.add_enabled(
         enabled,
         egui::Button::new(RichText::new(label).strong().color(if enabled {
-            Color32::from_rgb(14, 29, 47)
+            if p.accent.r() < 60 {
+                Color32::WHITE
+            } else {
+                Color32::from_rgb(14, 29, 47)
+            }
         } else {
             p.muted
         }))
         .fill(if enabled { p.accent } else { p.raised })
-        .corner_radius(8),
+        .corner_radius(8)
+        .min_size(size),
     )
     .clicked()
 }
@@ -60,9 +68,16 @@ pub fn mark(ui: &mut Ui, p: Palette, size: f32) {
         Stroke::new(size * 0.055, p.green),
     );
 }
-pub fn nav_row(ui: &mut Ui, p: Palette, index: usize, label: &str, active: bool) -> bool {
+pub fn nav_row(
+    ui: &mut Ui,
+    p: Palette,
+    index: usize,
+    label: &str,
+    active: bool,
+    compact: bool,
+) -> bool {
     let (r, response) =
-        ui.allocate_exact_size(Vec2::new(ui.available_width(), 38.), Sense::click());
+        ui.allocate_exact_size(Vec2::new(ui.available_width(), 40.), Sense::click());
     let painter = ui.painter();
     if active {
         painter.rect_filled(r, CornerRadius::same(8), p.accent_bg);
@@ -74,8 +89,12 @@ pub fn nav_row(ui: &mut Ui, p: Palette, index: usize, label: &str, active: bool)
     } else if response.hovered() {
         painter.rect_filled(r, CornerRadius::same(8), p.raised);
     }
+    if response.has_focus() {
+        painter.rect_stroke(r, 8, Stroke::new(1.0_f32, p.accent), StrokeKind::Inside);
+    }
     let c = if active { p.accent } else { p.muted };
-    let origin = r.left_center() + Vec2::new(10., -10.);
+    let origin =
+        r.left_center() + Vec2::new(if compact { (r.width() - 20.) / 2. } else { 10. }, -10.);
     let pt = |x: f32, y: f32| origin + Vec2::new(x, y);
     let s = Stroke::new(1.6_f32, c);
     match index {
@@ -118,16 +137,22 @@ pub fn nav_row(ui: &mut Ui, p: Palette, index: usize, label: &str, active: bool)
             painter.line_segment([pt(10., 9.), pt(10., 14.)], s);
         }
     }
-    painter.text(
-        r.left_center() + Vec2::new(38., 0.),
-        egui::Align2::LEFT_CENTER,
-        label,
-        egui::FontId::proportional(14.),
-        if active { p.accent } else { p.text },
-    );
-    response
-        .on_hover_cursor(egui::CursorIcon::PointingHand)
-        .clicked()
+    if !compact {
+        painter.text(
+            r.left_center() + Vec2::new(40., 0.),
+            egui::Align2::LEFT_CENTER,
+            label,
+            egui::FontId::proportional(14.),
+            if active { p.accent } else { p.text },
+        );
+    }
+    let response = response.on_hover_cursor(egui::CursorIcon::PointingHand);
+    let response = if compact {
+        response.on_hover_text(label)
+    } else {
+        response
+    };
+    response.clicked()
 }
 pub fn diagram(ui: &mut Ui, p: Palette) {
     let (r, _) = ui.allocate_exact_size(Vec2::new(190., 112.), Sense::hover());

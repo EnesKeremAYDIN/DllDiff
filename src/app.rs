@@ -1,4 +1,4 @@
-use crate::ui::{components as c, theme::Palette, views};
+use crate::ui::{components as c, layout as l, results, theme::Palette, views};
 use dlldiff::{
     core::models::{Image, Report},
     storage::{self, State, Theme},
@@ -73,6 +73,15 @@ impl App {
         let app = Self::with_state(ctx, storage::load());
         #[cfg(feature = "screenshots")]
         let mut app = app;
+        #[cfg(feature = "screenshots")]
+        if std::env::var("DLLDIFF_CAPTURE_THEME").as_deref() == Ok("light") {
+            app.state.theme = Theme::Light;
+            Palette::for_theme(Theme::Light).apply(ctx, Theme::Light);
+        }
+        #[cfg(feature = "screenshots")]
+        if std::env::var("DLLDIFF_CAPTURE_PAGE").as_deref() == Ok("compare") {
+            app.page = Page::Compare;
+        }
         #[cfg(feature = "screenshots")]
         if let (Ok(a), Ok(b)) = (
             std::env::var("DLLDIFF_CAPTURE_OLD"),
@@ -305,7 +314,9 @@ impl App {
                 return;
             }
         }
-        if std::env::var_os("DLLDIFF_CAPTURE_OLD").is_some()
+        let capture_compare = std::env::var("DLLDIFF_CAPTURE_PAGE").as_deref() == Ok("compare");
+        if !capture_compare
+            && std::env::var_os("DLLDIFF_CAPTURE_OLD").is_some()
             && self.page == Page::Compare
             && self.can_compare()
         {
@@ -321,7 +332,11 @@ impl App {
                     .position(|e| e.status == dlldiff::core::models::Status::Removed)
             });
         }
-        let ready = std::env::var_os("DLLDIFF_CAPTURE_OLD").is_none() || self.page == Page::Results;
+        let ready = if capture_compare {
+            self.slots.iter().all(|slot| !slot.loading)
+        } else {
+            std::env::var_os("DLLDIFF_CAPTURE_OLD").is_none() || self.page == Page::Results
+        };
         if ready && !self.capture_started {
             self.capture_frames += 1;
             if self.capture_frames > 30 {
@@ -337,41 +352,46 @@ impl eframe::App for App {
         self.events();
         self.drops(ctx);
         let p = Palette::for_theme(self.state.theme);
-        let width = if ctx.content_rect().width() < 900.0 {
-            154.0
-        } else {
-            200.0
-        };
+        let window_width = ctx.content_rect().width();
+        let width = l::sidebar_width(window_width);
+        let compact = width == l::SIDEBAR_COMPACT_WIDTH;
         egui::SidePanel::left("navigation")
             .exact_width(width)
             .resizable(false)
             .frame(
                 egui::Frame::new()
                     .fill(p.sidebar)
-                    .inner_margin(egui::Margin::same(14)),
+                    .inner_margin(egui::Margin::symmetric(if compact { 12 } else { 16 }, 16)),
             )
             .show(ctx, |ui| {
-                ui.add_space(9.0);
-                ui.horizontal(|ui| {
-                    c::mark(ui, p, 38.0);
-                    ui.vertical(|ui| {
-                        ui.label(
-                            egui::RichText::new("DllDiff")
-                                .size(22.0)
-                                .strong()
-                                .color(p.text),
-                        );
-                        ui.label(egui::RichText::new("PE ANALYZER").size(9.0).color(p.muted));
+                if compact {
+                    ui.vertical_centered(|ui| {
+                        c::mark(ui, p, 40.);
                     });
-                });
-                ui.add_space(30.0);
-                ui.label(
-                    egui::RichText::new("WORKSPACE")
-                        .size(10.0)
-                        .strong()
-                        .color(p.muted),
-                );
-                ui.add_space(7.0);
+                    ui.add_space(32.);
+                } else {
+                    ui.horizontal(|ui| {
+                        c::mark(ui, p, 40.);
+                        ui.vertical(|ui| {
+                            ui.label(
+                                egui::RichText::new("DllDiff")
+                                    .size(22.)
+                                    .strong()
+                                    .color(p.text),
+                            );
+                            ui.label(egui::RichText::new("PE ANALYZER").size(11.).color(p.muted));
+                        });
+                    });
+                    ui.add_space(32.);
+                    ui.label(
+                        egui::RichText::new("WORKSPACE")
+                            .size(11.)
+                            .strong()
+                            .color(p.muted),
+                    );
+                    ui.add_space(8.);
+                }
+                ui.spacing_mut().item_spacing.y = 4.;
                 for (n, label, page) in [
                     (0, "Dashboard", Page::Dashboard),
                     (1, "Compare DLL", Page::Compare),
@@ -381,16 +401,28 @@ impl eframe::App for App {
                 ] {
                     let active =
                         self.page == page || (page == Page::Compare && self.page == Page::Results);
-                    if c::nav_row(ui, p, n, label, active) {
+                    if c::nav_row(ui, p, n, label, active, compact) {
                         self.page = page;
                     }
                 }
                 ui.with_layout(egui::Layout::bottom_up(egui::Align::LEFT), |ui| {
-                    ui.label(
-                        egui::RichText::new(concat!("DllDiff  /  v", env!("CARGO_PKG_VERSION")))
-                            .size(11.)
+                    if compact {
+                        ui.label(
+                            egui::RichText::new(concat!("v", env!("CARGO_PKG_VERSION")))
+                                .size(12.)
+                                .color(p.muted),
+                        )
+                        .on_hover_text(concat!("DllDiff v", env!("CARGO_PKG_VERSION")));
+                    } else {
+                        ui.label(
+                            egui::RichText::new(concat!(
+                                "DllDiff  /  v",
+                                env!("CARGO_PKG_VERSION")
+                            ))
+                            .size(12.)
                             .color(p.muted),
-                    );
+                        );
+                    }
                     ui.separator();
                 });
             });
@@ -398,7 +430,7 @@ impl eframe::App for App {
             .frame(
                 egui::Frame::new()
                     .fill(p.bg)
-                    .inner_margin(egui::Margin::same(24)),
+                    .inner_margin(egui::Margin::same(l::content_padding(window_width))),
             )
             .show(ctx, |ui| {
                 if let Some((ok, msg)) = self.notice.clone() {
@@ -424,7 +456,7 @@ impl eframe::App for App {
                         egui::ScrollArea::vertical()
                             .show(ui, |ui| views::compare(ui, self, p, ctx));
                     }
-                    Page::Results => views::results(ui, self, p),
+                    Page::Results => results::show(ui, self, p),
                     Page::History => views::history(ui, self, p, ctx),
                     Page::Settings => views::settings(ui, self, p, ctx),
                     Page::About => views::about(ui, p),

@@ -24,9 +24,19 @@ fn main() -> eframe::Result<()> {
         let _ = tracing_subscriber::fmt().with_target(false).try_init();
     }
     tracing::info!("Starting DllDiff {}", env!("CARGO_PKG_VERSION"));
+    #[cfg(feature = "screenshots")]
+    let initial_size = if std::env::var_os("DLLDIFF_CAPTURE_COMPACT").is_some() {
+        [760., 520.]
+    } else if std::env::var_os("DLLDIFF_CAPTURE_WIDE").is_some() {
+        [1920., 1080.]
+    } else {
+        [1180., 780.]
+    };
+    #[cfg(not(feature = "screenshots"))]
+    let initial_size = [1180., 780.];
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_inner_size([1180., 780.])
+            .with_inner_size(initial_size)
             .with_min_inner_size([760., 520.])
             .with_title("DllDiff")
             .with_icon(egui::IconData {
